@@ -45,7 +45,9 @@ body.nums .ball b{display:grid}
 @media(prefers-reduced-motion:reduce){.sparkle-dot,.cell.sparkle-hit .ball,.cell.sparkle-hit::after{animation-duration:120ms}}
 .notes{position:absolute;inset:10%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;z-index:1;pointer-events:none}
 .notes i{width:68%;aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:0 1px 1px rgba(0,0,0,.5)}
-#bar{display:flex;gap:10px;margin-top:14px}
+#bar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+#bar .btn{white-space:nowrap;padding:7px 10px}
+body.hidenotes .notes{display:none}
 #cap{font-size:12px;opacity:.65;margin-top:10px;text-align:center;padding:0 16px}
 .labLaunch{background:linear-gradient(135deg,#ffe0a0,#d99543);color:#3a200d;border-color:#ffe8bd;font-weight:800;white-space:nowrap;padding:7px 10px;box-shadow:0 2px 0 #8a4a00}
 #dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;padding:8px 10px;border-radius:26px;
@@ -178,7 +180,7 @@ header #lvl{display:block;text-align:center;font-weight:700;line-height:1.15}
 </style></head><body>
 <header><button class="btn" id="home">Levels</button><div id="lvl"></div><button class="btn labLaunch" id="labOpenBtn" aria-label="Open Combination Lab">✦ Lab</button><button class="btn" id="cfl">Conflicts: On</button></header>
 <div id="board"><div id="grid"></div></div>
-<div id="bar"><button class="btn" id="undo">Undo</button><button class="btn" id="erase">Erase</button><button class="btn" id="nums">123</button><button class="btn" id="check">Check</button></div>
+<div id="bar"><button class="btn" id="undo">Undo</button><button class="btn" id="erase">Erase</button><button class="btn" id="nums">123</button><button class="btn" id="check">Check</button><button class="btn" id="labBalls">Hide lab</button></div>
 <div id="cap">Tap a spot to highlight it · hold to place · tap ✦ Lab to experiment · or pick a color below first</div>
 <div id="dock"></div>
 <div id="back" hidden></div><div id="pick" hidden></div>
@@ -377,7 +379,7 @@ labPalette.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(
 $('#labReset').onclick=()=>{labBoard=labStart.slice();renderLab()};
 $('#labApply').onclick=()=>{
  if(!labOpen||$('#labApply').disabled)return;
- snap();for(let i=0;i<81;i++){if(given[i]||labIsReal(i))continue;g[i]=0;notes[i]=labBoard[i]}won=false;$('#win').hidden=true;closeLab();render();
+ snap();for(let i=0;i<81;i++){if(given[i]||labIsReal(i))continue;g[i]=0;notes[i]=labBoard[i]}won=false;$('#win').hidden=true;showNotes=true;applyNotes();closeLab();render();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&labOpen)closeLab()});
 let labTouchX=null;
@@ -414,6 +416,10 @@ board.addEventListener('pointercancel',()=>{if(st)clearTimeout(st.tm);st=null});
 
 $('#undo').onclick=()=>{const h=hist.pop();if(h){g=h.g;notes=h.n;won=false;$('#win').hidden=true;render()}};
 $('#erase').onclick=()=>{if(sel>=0&&!given[sel]&&(g[sel]||notes[sel])){snap();g[sel]=0;notes[sel]=0;render()}};
+// show or hide the small Lab balls on the puzzle; placed balls always stay
+let showNotes=true;try{showNotes=localStorage.getItem('ckuNotes')!=='0'}catch(e){}
+function applyNotes(){document.body.classList.toggle('hidenotes',!showNotes);$('#labBalls').textContent=showNotes?'Hide lab':'Show lab';try{localStorage.setItem('ckuNotes',showNotes?'1':'0')}catch(e){}}
+$('#labBalls').onclick=()=>{showNotes=!showNotes;applyNotes()};applyNotes();
 $('#nums').onclick=()=>document.body.classList.toggle('nums');
 $('#check').onclick=()=>{
  checkShown=!checkShown;
