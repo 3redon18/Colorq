@@ -147,7 +147,6 @@ header #lvl{display:block;text-align:center;font-weight:700;line-height:1.15}
 .labCell.givenLab{background:#85582e}
 .labCell .ball{width:86%;box-shadow:0 1px 2px #0006}
 .labCell .ball b{font-size:clamp(5px,1.5vw,9px)}
-.labCell.conflictLab:after{content:"";position:absolute;inset:0;border:1px solid #ff3b30;border-radius:3px;background:#ff3b3030}
 #labTarget{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid #ffffff20;border-radius:10px;background:#160c0780;font-size:12px}
 #labTarget strong{color:#ffe0a8}
 #labPalette{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
@@ -155,7 +154,6 @@ header #lvl{display:block;text-align:center;font-weight:700;line-height:1.15}
 .labColor .ball{width:100%}
 .labColor.active{border:2px solid #ffe5a5;background:#ffffff25;box-shadow:0 0 0 2px #f5cb8533}
 #labStatus{font-size:11px;line-height:1.4;min-height:30px;color:#d8c0a1}
-#labStatus.warn{color:#ff9b8e}
 .labActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
 #labApply{background:linear-gradient(#ffe0a0,#e6ad58);color:#3a200d;border-color:#ffe8bd;font-weight:800}
 #labApply:disabled{opacity:.4}
@@ -332,33 +330,28 @@ function note(i,v){if(given[i]||g[i])return;snap();notes[i]^=1<<v;render()}
 
 // real balls from the puzzle stay big; every colour you try in the Lab shows small, so there's room for more
 const labIsReal=i=>!!labReal[i]&&labBoard[i]===labStart[i];
-function labConflicts(board,i){const v=onlyColor(board[i]);return !!v&&P[i].some(p=>onlyColor(board[p])===v)}
 function labCellHTML(m,real){const v=onlyColor(m);if(v&&real)return ball(v);if(!m)return'';let h='<div class="labMini">';for(let k=1;k<=9;k++)h+=m>>k&1?`<i style="--c:${C[k-1][0]}"></i>`:'<i class="off"></i>';return h+'</div>'}
 function labFromGame(){labReal=g.map(v=>!!v);return g.map((v,i)=>v?1<<v:(notes[i]||0))}
 function renderLab(){
  if(!labOpen)return;
- let conflicts=0,multi=0;
+ let trials=0;
  for(let i=0;i<81;i++){
-  const b=labEls[i],m=labBoard[i],n=bits(m),bad=labConflicts(labBoard,i);
+  const b=labEls[i],m=labBoard[i],n=bits(m);
   b.classList.toggle('selected',i===labSel);
   b.classList.toggle('givenLab',!!given[i]);
-  b.classList.toggle('conflictLab',bad);
   b.classList.toggle('multiLab',n>1);
   b.innerHTML=labCellHTML(m,labIsReal(i));
   b.disabled=!!given[i];
   b.setAttribute('aria-label',`Practice cell ${i+1}${given[i]?', fixed':n===1?', color '+onlyColor(m):n?', '+n+' possible colors':', empty'}`);
-  if(bad)conflicts++;if(n&&!given[i]&&!labIsReal(i))multi++;
+  if(n&&!given[i]&&!labIsReal(i))trials++;
  }
  const selMask=labSel>=0?labBoard[labSel]:0;
  [...labPalette.children].forEach((b,k)=>b.classList.toggle('active',!!(selMask>>(k+1)&1)));
  const n=bits(selMask);
  $('#labTargetText').textContent=labSel<0?'Choose a cell':`Row ${(labSel/9|0)+1}, column ${labSel%9+1}`+(given[labSel]?' (fixed)':n>1?` · ${n} colors`:'');
  const status=$('#labStatus');
- status.classList.toggle('warn',conflicts>0);
- status.textContent=conflicts? `${conflicts} conflicting placement${conflicts===1?'':'s'} highlighted. Try another color.`
-  : multi? `No conflicts. ${multi} spot${multi===1?' has':'s have'} trial colors (they become notes when applied).`
-  : 'No conflicts detected in this trial.';
- $('#labApply').disabled=conflicts>0||labBoard.every((m,i)=>m===labStart[i]);
+ status.textContent=trials?`${trials} spot${trials===1?' has':'s have'} trial colors (they become notes when applied).`:'Select an empty spot, then tap colors to add or remove them.';
+ $('#labApply').disabled=labBoard.every((m,i)=>m===labStart[i]);
 }
 function openLab(i=sel){
  closePick();labBoard=labFromGame();labStart=labBoard.slice();labSel=typeof i==='number'&&i>=0?i:-1;labOpen=true;
